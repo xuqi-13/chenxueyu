@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>洛春赋 · 云汐音乐播放器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', 'Microsoft YaHei', sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e2a3a, #0f1724);
+            transition: background-image 0.6s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+
+        /* 顶部个人信息 */
+        .user-info {
+            text-align: center;
+            color: #ffdfaa;
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            letter-spacing: 1px;
+        }
+
+        /* 半透磨砂玻璃效果播放器面板 */
+        .player-container {
+            width: 480px;
+            max-width: 95vw;
+            background: rgba(20, 30, 45, 0.65);
+            backdrop-filter: blur(18px);
+            border-radius: 48px;
+            box-shadow: 0 25px 45px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+            padding: 28px 24px 32px;
+            transition: all 0.3s;
+        }
+
+        /* 唱片区域 */
+        .disc-area {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 28px;
+            position: relative;
+        }
+        .record-wrapper {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: #2a2a2a;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.5), inset 0 0 0 4px rgba(255,255,240,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            animation: discRotate 20s linear infinite;
+            animation-play-state: paused;
+        }
+        .record-img {
+            width: 92%;
+            height: 92%;
+            border-radius: 50%;
+            object-fit: cover;
+            box-shadow: 0 0 0 3px rgba(255,215,150,0.5);
+            transition: transform 0.2s;
+        }
+        @keyframes discRotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .playing .record-wrapper {
+            animation-play-state: running;
+        }
+
+        /* 歌曲信息 */
+        .song-info {
+            text-align: center;
+            margin: 15px 0 12px;
+        }
+        .song-name {
+            font-size: 1.7rem;
+            font-weight: 700;
+            color: #fff6e5;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+        }
+        .song-artist {
+            font-size: 0.9rem;
+            color: #ccddee;
+            margin-top: 6px;
+            opacity: 0.9;
+        }
+
+        /* 进度条区域 */
+        .progress-area {
+            margin: 16px 0 12px;
+        }
+        .progress-bar-bg {
+            background: rgba(255,255,240,0.25);
+            height: 5px;
+            border-radius: 10px;
+            cursor: pointer;
+            position: relative;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 5px;
+            background: linear-gradient(90deg, #f9b43a, #ffd966);
+            border-radius: 10px;
+            position: relative;
+        }
+        .time-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            font-size: 0.7rem;
+            color: #dddddd;
+        }
+
+        /* 主控制栏: 上一首 播放/暂停 下一首 音量区 */
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            margin: 15px 0 20px;
+            flex-wrap: wrap;
+        }
+        .ctrl-btn {
+            background: rgba(30,40,55,0.8);
+            border-radius: 50%;
+            width: 52px;
+            height: 52px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+            border: none;
+        }
+        .ctrl-btn img {
+            width: 32px;
+            height: 32px;
+            pointer-events: none;
+        }
+        .ctrl-btn:active {
+            transform: scale(0.94);
+            background: rgba(50,70,95,0.9);
+        }
+        .play-pause-btn {
+            background: #f39c12;
+            width: 64px;
+            height: 64px;
+        }
+        .play-pause-btn img {
+            width: 36px;
+            height: 36px;
+        }
+
+        /* 音量控制条组合 */
+        .volume-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.4);
+            padding: 6px 12px;
+            border-radius: 40px;
+            margin-left: 5px;
+        }
+        .volume-icon {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+        }
+        .volume-slider {
+            width: 90px;
+            height: 4px;
+            -webkit-appearance: none;
+            background: rgba(255,255,200,0.5);
+            border-radius: 5px;
+            outline: none;
+        }
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 12px;
+            height: 12px;
+            background: #ffcd7e;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        /* 右下角图标组 */
+        .right-icons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-top: 20px;
+            border-top: 1px solid rgba(255,255,200,0.2);
+            padding-top: 18px;
+            flex-wrap: wrap;
+        }
+        .icon-item {
+            background: rgba(0,0,0,0.4);
+            border-radius: 40px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            gap: 5px;
+        }
+        .icon-item img {
+            width: 28px;
+            height: 28px;
+            display: block;
+        }
+        .icon-item span {
+            font-size: 12px;
+            color: #eee;
+        }
+        .mode-icon {
+            background: rgba(243,156,18,0.7);
+        }
+
+        /* 播放列表面板 */
+        .playlist-panel {
+            background: rgba(0,0,0,0.75);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            margin-top: 20px;
+            padding: 12px 8px;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s ease-out, padding 0.2s;
+            border: 1px solid rgba(255,215,150,0.3);
+        }
+        .playlist-panel.show {
+            max-height: 320px;
+            padding: 12px 8px;
+            overflow-y: auto;
+        }
+        .playlist-title {
+            color: #ffdfaa;
+            font-size: 0.9rem;
+            padding: 0 8px 8px;
+            border-bottom: 1px solid #ffcd7e50;
+            margin-bottom: 8px;
+        }
+        .playlist-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            margin: 4px 0;
+            border-radius: 28px;
+            background: rgba(255,255,245,0.08);
+            cursor: pointer;
+            transition: 0.15s;
+            color: #efefef;
+        }
+        .playlist-item.active {
+            background: #f39c12;
+            color: #1e2a2a;
+            font-weight: bold;
+            box-shadow: 0 2px 8px gold;
+        }
+        .playlist-item:hover {
+            background: #f39c12aa;
+        }
+        .playlist-name {
+            font-size: 0.85rem;
+        }
+
+        /* MV 模态框 */
+        .mv-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(12px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            visibility: hidden;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .mv-modal.show {
+            visibility: visible;
+            opacity: 1;
+        }
+        .mv-content {
+            width: 85%;
+            max-width: 800px;
+            background: #000c1a;
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 40px black;
+        }
+        .mv-content video {
+            width: 100%;
+            outline: none;
+        }
+        .close-mv {
+            position: absolute;
+            top: 12px;
+            right: 20px;
+            background: white;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        footer {
+            font-size: 10px;
+            text-align: center;
+            margin-top: 16px;
+            color: #aaa;
+        }
+        img {
+            pointer-events: none;
+        }
+        button, .icon-item, .ctrl-btn {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 顶部：你的学号 + 姓名 -->
+<div class="user-info">
+    学号：24215220120  姓名：陈学羽
+</div>
+
+<div class="player-container" id="playerApp">
+    <div class="disc-area" id="discArea">
+        <div class="record-wrapper">
+            <img class="record-img" id="recordImg" src="img/record0.jpg" alt="唱片">
+        </div>
+    </div>
+
+    <div class="song-info">
+        <div class="song-name" id="songName">洛春赋</div>
+        <div class="song-artist" id="songArtist">云汐 · 古风意境</div>
+    </div>
+
+    <div class="progress-area">
+        <div class="progress-bar-bg" id="progressBarBg">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="time-info">
+            <span id="currentTime">0:00</span>
+            <span id="durationTime">0:00</span>
+        </div>
+    </div>
+
+    <div class="controls-row">
+        <div class="ctrl-btn" id="prevBtn">
+            <img src="img/上一首.png" alt="上一首">
+        </div>
+        <div class="ctrl-btn play-pause-btn" id="playPauseBtn">
+            <img id="playPauseIcon" src="img/继续播放.png" alt="播放">
+        </div>
+        <div class="ctrl-btn" id="nextBtn">
+            <img src="img/下一首.png" alt="下一首">
+        </div>
+        <div class="volume-wrapper">
+            <img class="volume-icon" id="volumeIcon" src="img/音量.png" alt="音量">
+            <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.01" value="0.7">
+        </div>
+    </div>
+
+    <div class="right-icons">
+        <div class="icon-item mode-icon" id="modeSwitchBtn">
+            <img id="modeImg" src="img/mode1.png" alt="模式">
+            <span id="modeText">单曲循环</span>
+        </div>
+        <div class="icon-item" id="mvBtn">
+            <img src="img/MV.png" alt="MV">
+            <span>MV</span>
+        </div>
+        <div class="icon-item" id="muteBtn">
+            <img src="img/静音.png" alt="静音">
+            <span>静音</span>
+        </div>
+        <div class="icon-item" id="listBtn">
+            <img src="img/列表.png" alt="列表">
+            <span>歌单</span>
+        </div>
+    </div>
+
+    <div class="playlist-panel" id="playlistPanel">
+        <div class="playlist-title">📜 播放列表 (点击切换)</div>
+        <div id="playlistItems"></div>
+    </div>
+    <footer>✨ 古风新韵 · 音你而来</footer>
+</div>
+
+<div class="mv-modal" id="mvModal">
+    <div class="mv-content">
+        <div class="close-mv" id="closeMvBtn">✕</div>
+        <video id="mvVideo" controls></video>
+    </div>
+</div>
+
+<script>
+    // --------------------------------------------------------------
+    // 歌曲库 (使用本地 mp3 和 mp4)
+    // 音频: mp3/music0.mp3 ~ music3.mp3
+    // 视频: mp4/video0.mp4 ~ video3.mp4
+    // 唱片封面: img/record0.jpg ~ record3.jpg
+    const SONGS = [
+        {
+            id: 0,
+            name: "洛春赋",
+            artist: "云汐",
+            src: "mp3/music0.mp3",
+            cover: "img/record0.jpg",
+            mvUrl: "mp4/video0.mp4"
+        },
+        {
+            id: 1,
+            name: "烟雨行舟",
+            artist: "司南",
+            src: "mp3/music1.mp3",
+            cover: "img/record1.jpg",
+            mvUrl: "mp4/video1.mp4"
+        },
+        {
+            id: 2,
+            name: "人间朝暮",
+            artist: "银临",
+            src: "mp3/music2.mp3",
+            cover: "img/record2.jpg",
+            mvUrl: "mp4/video2.mp4"
+        },
+        {
+            id: 3,
+            name: "吹灭小山河",
+            artist: "国风堂",
+            src: "mp3/music3.mp3",
+            cover: "img/record3.jpg",
+            mvUrl: "mp4/video3.mp4"
+        }
+    ];
+
+    // 背景图轮换数组 (bg0~bg3)
+    const BG_IMAGES = ["img/bg0.png", "img/bg1.png", "img/bg2.png", "img/bg3.png"];
+    let bgIndex = 0;
+
+    // 播放模式: 0单曲循环 1列表循环 2随机播放
+    let playMode = 0;
+    let currentSongIndex = 0;
+    let isPlaying = false;
+    let audio = new Audio();
+    let currentVolume = 0.7;
+
+    // DOM 元素
+    const recordImg = document.getElementById('recordImg');
+    const songNameSpan = document.getElementById('songName');
+    const songArtistSpan = document.getElementById('songArtist');
+    const playPauseIcon = document.getElementById('playPauseIcon');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const modeSwitchBtn = document.getElementById('modeSwitchBtn');
+    const modeImg = document.getElementById('modeImg');
+    const modeTextSpan = document.getElementById('modeText');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const muteBtn = document.getElementById('muteBtn');
+    const listBtn = document.getElementById('listBtn');
+    const playlistPanel = document.getElementById('playlistPanel');
+    const playlistItemsDiv = document.getElementById('playlistItems');
+    const mvBtn = document.getElementById('mvBtn');
+    const mvModal = document.getElementById('mvModal');
+    const mvVideo = document.getElementById('mvVideo');
+    const closeMvBtn = document.getElementById('closeMvBtn');
+    const progressFill = document.getElementById('progressFill');
+    const progressBarBg = document.getElementById('progressBarBg');
+    const currentTimeSpan = document.getElementById('currentTime');
+    const durationTimeSpan = document.getElementById('durationTime');
+    const discAreaDiv = document.getElementById('discArea');
+
+    // ---------- 辅助函数 ----------
+    function formatTime(seconds) {
+        if (isNaN(seconds)) return "0:00";
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        return `${mins}:${secs < 10 ? '0' + secs : secs}`;
+    }
+
+    function setVolume(value) {
+        let vol = Math.min(1, Math.max(0, value));
+        currentVolume = vol;
+        audio.volume = vol;
+        volumeSlider.value = vol;
+    }
+
+    function loadSong(index) {
+        const song = SONGS[index];
+        if (!song) return;
+        audio.pause();
+        isPlaying = false;
+        updatePlayPauseUI();
+        audio.src = song.src;
+        audio.load();
+        songNameSpan.innerText = song.name;
+        songArtistSpan.innerText = song.artist;
+        recordImg.src = song.cover;
+        renderPlaylist();
+        progressFill.style.width = "0%";
+        currentTimeSpan.innerText = "0:00";
+        durationTimeSpan.innerText = "0:00";
+        if (isPlaying) {
+            audio.play().catch(e => console.log("播放需要用户交互"));
+        }
+    }
+
+    function togglePlayPause() {
+        if (!audio.src || audio.src === "") {
+            loadSong(currentSongIndex);
+        }
+        if (isPlaying) {
+            audio.pause();
+        } else {
+            audio.play().catch(err => {
+                console.warn("自动播放被阻止, 需要手势", err);
+            });
+        }
+        isPlaying = !isPlaying;
+        updatePlayPauseUI();
+        updateDiscAnimation();
+    }
+
+    function updatePlayPauseUI() {
+        playPauseIcon.src = isPlaying ? "img/暂停.png" : "img/继续播放.png";
+    }
+
+    function updateDiscAnimation() {
+        if (isPlaying) {
+            discAreaDiv.classList.add('playing');
+        } else {
+            discAreaDiv.classList.remove('playing');
+        }
+    }
+
+    function bindAudioEvents() {
+        audio.addEventListener('play', () => {
+            isPlaying = true;
+            updatePlayPauseUI();
+            updateDiscAnimation();
+        });
+        audio.addEventListener('pause', () => {
+            isPlaying = false;
+            updatePlayPauseUI();
+            updateDiscAnimation();
+        });
+        audio.addEventListener('ended', handleSongEnd);
+        audio.addEventListener('timeupdate', updateProgress);
+        audio.addEventListener('loadedmetadata', () => {
+            durationTimeSpan.innerText = formatTime(audio.duration);
+        });
+        audio.addEventListener('volumechange', () => {
+            volumeSlider.value = audio.volume;
+            currentVolume = audio.volume;
+        });
+    }
+
+    function handleSongEnd() {
+        if (playMode === 0) { // 单曲循环
+            audio.currentTime = 0;
+            audio.play().catch(e => console.log);
+        } else if (playMode === 1) { // 列表循环
+            nextSong();
+        } else if (playMode === 2) { // 随机播放
+            let newIndex;
+            do {
+                newIndex = Math.floor(Math.random() * SONGS.length);
+            } while (SONGS.length > 1 && newIndex === currentSongIndex);
+            currentSongIndex = newIndex;
+            loadSong(currentSongIndex);
+            audio.play().catch(e => console.log);
+        }
+    }
+
+    function nextSong() {
+        let newIndex = currentSongIndex + 1;
+        if (newIndex >= SONGS.length) newIndex = 0;
+        currentSongIndex = newIndex;
+        loadSong(currentSongIndex);
+        if (isPlaying) {
+            audio.play().catch(e => console.log);
+        }
+    }
+
+    function prevSong() {
+        let newIndex = currentSongIndex - 1;
+        if (newIndex < 0) newIndex = SONGS.length - 1;
+        currentSongIndex = newIndex;
+        loadSong(currentSongIndex);
+        if (isPlaying) {
+            audio.play().catch(e => console.log);
+        }
+    }
+
+    function updateProgress() {
+        if (audio.duration && !isNaN(audio.duration)) {
+            const percent = (audio.currentTime / audio.duration) * 100;
+            progressFill.style.width = percent + "%";
+            currentTimeSpan.innerText = formatTime(audio.currentTime);
+        }
+    }
+
+    function seekTo(e) {
+        const rect = progressBarBg.getBoundingClientRect();
+        const clickX = e.clientX - rect.left;
+        const percent = clickX / rect.width;
+        if (audio.duration) {
+            audio.currentTime = percent * audio.duration;
+        }
+    }
+
+    function cyclePlayMode() {
+        playMode = (playMode + 1) % 3;
+        if (playMode === 0) {
+            modeImg.src = "img/mode1.png";
+            modeTextSpan.innerText = "单曲循环";
+        } else if (playMode === 1) {
+            modeImg.src = "img/mode2.png";
+            modeTextSpan.innerText = "列表循环";
+        } else {
+            modeImg.src = "img/mode3.png";
+            modeTextSpan.innerText = "随机播放";
+        }
+    }
+
+    function renderPlaylist() {
+        playlistItemsDiv.innerHTML = '';
+        SONGS.forEach((song, idx) => {
+            const itemDiv = document.createElement('div');
+            itemDiv.className = 'playlist-item';
+            if (idx === currentSongIndex) itemDiv.classList.add('active');
+            itemDiv.innerHTML = `
+                <span class="playlist-name">🎵 ${song.name} - ${song.artist}</span>
+                <span style="font-size:10px;">▶</span>
+            `;
+            itemDiv.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (currentSongIndex !== idx) {
+                    currentSongIndex = idx;
+                    loadSong(currentSongIndex);
+                    if (isPlaying) audio.play().catch(e=>console.log);
+                } else {
+                    if (!isPlaying) audio.play().catch(e=>console.log);
+                }
+            });
+            playlistItemsDiv.appendChild(itemDiv);
+        });
+    }
+
+    function startBgRotation() {
+        setInterval(() => {
+            bgIndex = (bgIndex + 1) % BG_IMAGES.length;
+            document.body.style.backgroundImage = `url(${BG_IMAGES[bgIndex]})`;
+        }, 7000);
+        document.body.style.backgroundImage = `url(${BG_IMAGES[0]})`;
+    }
+
+    function showMV() {
+        const song = SONGS[currentSongIndex];
+        if (song && song.mvUrl) {
+            mvVideo.src = song.mvUrl;
+            mvVideo.load();
+            mvModal.classList.add('show');
+            mvVideo.play().catch(e => console.log("mv播放需要交互"));
+        } else {
+            alert("暂无MV资源，请检查 mp4 文件夹");
+        }
+    }
+
+    function closeMV() {
+        mvVideo.pause();
+        mvVideo.src = "";
+        mvModal.classList.remove('show');
+    }
+
+    let isMuted = false;
+    function toggleMute() {
+        if (!isMuted) {
+            audio.volume = 0;
+            volumeSlider.value = 0;
+            isMuted = true;
+        } else {
+            audio.volume = currentVolume === 0 ? 0.7 : currentVolume;
+            volumeSlider.value = audio.volume;
+            isMuted = false;
+        }
+    }
+
+    function onVolumeChange(e) {
+        let val = parseFloat(e.target.value);
+        audio.volume = val;
+        currentVolume = val;
+        isMuted = (val === 0);
+    }
+
+    let listVisible = false;
+    function togglePlaylist() {
+        listVisible = !listVisible;
+        playlistPanel.classList.toggle('show', listVisible);
+    }
+
+    function init() {
+        bindAudioEvents();
+        loadSong(0);
+        audio.volume = currentVolume;
+        volumeSlider.value = currentVolume;
+        prevBtn.addEventListener('click', prevSong);
+        nextBtn.addEventListener('click', nextSong);
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        modeSwitchBtn.addEventListener('click', cyclePlayMode);
+        volumeSlider.addEventListener('input', onVolumeChange);
+        muteBtn.addEventListener('click', toggleMute);
+        listBtn.addEventListener('click', togglePlaylist);
+        mvBtn.addEventListener('click', showMV);
+        closeMvBtn.addEventListener('click', closeMV);
+        mvModal.addEventListener('click', (e) => { if(e.target === mvModal) closeMV(); });
+        progressBarBg.addEventListener('click', seekTo);
+        startBgRotation();
+        renderPlaylist();
+        updateDiscAnimation();
+        audio.addEventListener('canplay', () => {
+            durationTimeSpan.innerText = formatTime(audio.duration);
+        });
+    }
+
+    init();
+</script>
+</body>
+</html>
